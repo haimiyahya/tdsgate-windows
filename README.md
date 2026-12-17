@@ -22,10 +22,12 @@ from Nehalem/first-gen Opteron onward — no AVX required).
 The bat runs:
 
 ```
-tdsgate.exe -port 1433 -db tdsgate.db -user sa -password Password123
+tdsgate.exe -port 14330 -db tdsgate.db -user sa -password Password123
 ```
 
-- Server listens on **0.0.0.0:1433** (loopback + LAN).
+- Server listens on **0.0.0.0:14330** (loopback + LAN). The launcher uses
+  14330 rather than SQL Server's default 1433 because an installed SQL Server
+  holds 1433 exclusively; edit the bat if 1433 is free on your machine.
 - Login: **sa** / **Password123** (edit the bat to change them).
 - The SQLite database file `tdsgate.db` (plus `tdsgate.db-wal` / `-shm` while
   running) is created next to the exe.
@@ -57,7 +59,7 @@ sqlcmd -S 127.0.0.1 -U sa -P Password123 -C -Q "SELECT @@VERSION"
 ```python
 import pyodbc
 cn = pyodbc.connect(
-    "DRIVER={ODBC Driver 18 for SQL Server};SERVER=127.0.0.1,1433;"
+    "DRIVER={ODBC Driver 18 for SQL Server};SERVER=127.0.0.1,14330;"
     "UID=sa;PWD=Password123;TrustServerCertificate=yes;")
 ```
 
@@ -87,7 +89,8 @@ It is not for production use unlicensed.
 ## Build provenance
 
 - Built from `haimiyahya/tdsgate` master (`639fc372` working tree + the
-  Windows networking/argument fixes, 2026-12-17).
+  Windows networking/argument/boot fixes, 2026-12-17). Binary prints
+  `tdsgate boot: windows x64 winsock build 2026-12-17c` at startup.
 - Fixes in this build vs the previous one:
   - **startup crash** (`error: Unexpected` right after the license banner):
     Zig 0.16's standard networking talks to the kernel's AFD device
@@ -97,7 +100,17 @@ It is not for production use unlicensed.
     values (`-user`, `-password`, ...) pointed into a buffer the
     argument parser frees after boot on Windows; they are now copied
     at parse time.
+  - **`error: Unexpected` still at startup, after the cap banner**: a
+    refused listen (winsock 10013 WSAEACCES — port held exclusively by a
+    real SQL Server, or inside an OS excluded port range) mapped to a
+    bare Unexpected. The build maps it to "address in use", prints
+    `cannot listen on 0.0.0.0:<port>: AddressInUse (winsock error NNNN)`
+    before exiting, and the launcher now uses port 14330 to steer clear
+    of an installed SQL Server's 1433.
 - Verified end-to-end under Wine: boot, login, CREATE/INSERT/SELECT,
-  ORDER BY, transactions, `sp_executesql`, exact DECIMAL wire cells.
+  ORDER BY, transactions, `sp_executesql`, exact DECIMAL wire cells; a
+  second instance on the same port prints the new listen diagnostic
+  (winsock error 10013) and exits cleanly.
 - Command: `zig build -Dtarget=x86_64-windows-gnu -Dcpu=baseline -Doptimize=ReleaseSafe`
   (Zig 0.16.0; SQLite statically linked from `vendor/sqlite`).
+  `tdsgate.exe` 6,456,832 bytes, md5 `7103c21333cf38cf07e9ce81de9af230`.
