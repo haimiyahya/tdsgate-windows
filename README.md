@@ -89,8 +89,8 @@ It is not for production use unlicensed.
 ## Build provenance
 
 - Built from `haimiyahya/tdsgate` master (`639fc372` working tree + the
-  Windows networking/argument/boot fixes, 2026-12-17). Binary prints
-  `tdsgate boot: windows x64 winsock build 2026-12-17c` at startup.
+  Windows networking/argument/boot/SSMS-connect fixes, 2026-12-17). Binary
+  prints `tdsgate boot: windows x64 winsock build 2026-12-17c` at startup.
 - Fixes in this build vs the previous one:
   - **startup crash** (`error: Unexpected` right after the license banner):
     Zig 0.16's standard networking talks to the kernel's AFD device
@@ -107,10 +107,18 @@ It is not for production use unlicensed.
     `cannot listen on 0.0.0.0:<port>: AddressInUse (winsock error NNNN)`
     before exiting, and the launcher now uses port 14330 to steer clear
     of an installed SQL Server's 1433.
+  - **SSMS connect fails with "Object cannot be cast from DBNull to
+    other types" (mscorlib)**: SSMS's server-information probe reads
+    `SERVERPROPERTY('EditionID')` and casts it to Int64; the server
+    answered NULL. `EditionID` now returns the tier-paired edition id
+    from Microsoft's SERVERPROPERTY documentation (Developer -2117995310
+    / Standard -1534726760 / Enterprise 1804890536).
 - Verified end-to-end under Wine: boot, login, CREATE/INSERT/SELECT,
   ORDER BY, transactions, `sp_executesql`, exact DECIMAL wire cells; a
   second instance on the same port prints the new listen diagnostic
-  (winsock error 10013) and exits cleanly.
+  (winsock error 10013) and exits cleanly; the full SSMS
+  ServerInformation probe (3 result sets, EditionID included) returns
+  exactly what SMO casts.
 - Command: `zig build -Dtarget=x86_64-windows-gnu -Dcpu=baseline -Doptimize=ReleaseSafe`
   (Zig 0.16.0; SQLite statically linked from `vendor/sqlite`).
-  `tdsgate.exe` 6,456,832 bytes, md5 `7103c21333cf38cf07e9ce81de9af230`.
+  `tdsgate.exe` 6,456,832 bytes, md5 `e1020af12286854ec95688339f4cdb61`.
