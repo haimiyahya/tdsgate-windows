@@ -19,6 +19,13 @@ from Nehalem/first-gen Opteron onward — no AVX required).
 1. Download `tdsgate.exe` and `run_tdsgate.bat` into the same folder.
 2. Double-click `run_tdsgate.bat`.
 
+Before starting the server, the bat kills any leftover `tdsgate.exe` still
+listening on the launcher port (a stale process from a previous session would
+otherwise keep serving old code while the new exe fails to bind). Only a
+process named `tdsgate.exe` is ever killed. Each build carries a **codename**
+printed first in the console (`tdsgate boot: codename ...`) — compare it
+against the release notes to confirm you are running the latest build.
+
 The bat runs:
 
 ```
