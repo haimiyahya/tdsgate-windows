@@ -86,7 +86,18 @@ It is not for production use unlicensed.
 
 ## Build provenance
 
-- Built from `haimiyahya/tdsgate` master (`f963d23c` working tree,
-  2026-12-17, incl. the decimal hardening wave and this Windows port).
+- Built from `haimiyahya/tdsgate` master (`639fc372` working tree + the
+  Windows networking/argument fixes, 2026-12-17).
+- Fixes in this build vs the previous one:
+  - **startup crash** (`error: Unexpected` right after the license banner):
+    Zig 0.16's standard networking talks to the kernel's AFD device
+    directly, which fails at listen time on Windows; this build routes
+    all socket calls through plain winsock (`ws2_32`) instead.
+  - **every login rejected (18456)** on a fresh database: string flag
+    values (`-user`, `-password`, ...) pointed into a buffer the
+    argument parser frees after boot on Windows; they are now copied
+    at parse time.
+- Verified end-to-end under Wine: boot, login, CREATE/INSERT/SELECT,
+  ORDER BY, transactions, `sp_executesql`, exact DECIMAL wire cells.
 - Command: `zig build -Dtarget=x86_64-windows-gnu -Dcpu=baseline -Doptimize=ReleaseSafe`
   (Zig 0.16.0; SQLite statically linked from `vendor/sqlite`).
