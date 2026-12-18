@@ -13,6 +13,8 @@ from Nehalem/first-gen Opteron onward — no AVX required).
 |---|---|
 | `tdsgate.exe` | the server (single file, no installer, no DLLs) |
 | `run_tdsgate.bat` | double-click launcher with sane defaults |
+| `tdsview.exe` | the web GUI client (connects to any TDS server over the wire) |
+| `run_tdsview.bat` | double-click launcher for tdsview |
 
 ## Quick start
 
@@ -45,6 +47,15 @@ tdsgate.exe -port 14330 -db tdsgate.db -user sa -password Password123
 
 > Keep the console window open: closing it stops the server. The database is
 > checkpointed on clean exit; data committed so far lives in `tdsgate.db`.
+
+## tdsview — web GUI client
+
+`tdsview.exe` is a browser-based query GUI: start it (double-click
+`run_tdsview.bat`), it opens `http://127.0.0.1:8010/` in your browser, and
+you fill in the connect form — host `127.0.0.1`, port `14330`, login
+`sa` / `Password123`. It speaks the same TDS protocol, so it can also point
+at any other TDS server. It is purely a client: it stores nothing and binds
+only to loopback.
 
 ## Connecting
 
