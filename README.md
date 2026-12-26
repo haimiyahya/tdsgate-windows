@@ -106,37 +106,38 @@ It is not for production use unlicensed.
 
 ## Build provenance
 
-- Built from `haimiyahya/tdsgate` master (`639fc372` working tree + the
-  Windows networking/argument/boot/SSMS-connect fixes, 2026-12-17). Binary
-  prints `tdsgate boot: windows x64 winsock build 2026-12-17c` at startup.
-- Fixes in this build vs the previous one:
-  - **startup crash** (`error: Unexpected` right after the license banner):
-    Zig 0.16's standard networking talks to the kernel's AFD device
-    directly, which fails at listen time on Windows; this build routes
-    all socket calls through plain winsock (`ws2_32`) instead.
-  - **every login rejected (18456)** on a fresh database: string flag
-    values (`-user`, `-password`, ...) pointed into a buffer the
-    argument parser frees after boot on Windows; they are now copied
-    at parse time.
-  - **`error: Unexpected` still at startup, after the cap banner**: a
-    refused listen (winsock 10013 WSAEACCES — port held exclusively by a
-    real SQL Server, or inside an OS excluded port range) mapped to a
-    bare Unexpected. The build maps it to "address in use", prints
-    `cannot listen on 0.0.0.0:<port>: AddressInUse (winsock error NNNN)`
-    before exiting, and the launcher now uses port 14330 to steer clear
-    of an installed SQL Server's 1433.
-  - **SSMS connect fails with "Object cannot be cast from DBNull to
-    other types" (mscorlib)**: SSMS's server-information probe reads
-    `SERVERPROPERTY('EditionID')` and casts it to Int64; the server
-    answered NULL. `EditionID` now returns the tier-paired edition id
-    from Microsoft's SERVERPROPERTY documentation (Developer -2117995310
-    / Standard -1534726760 / Enterprise 1804890536).
-- Verified end-to-end under Wine: boot, login, CREATE/INSERT/SELECT,
-  ORDER BY, transactions, `sp_executesql`, exact DECIMAL wire cells; a
-  second instance on the same port prints the new listen diagnostic
-  (winsock error 10013) and exits cleanly; the full SSMS
-  ServerInformation probe (3 result sets, EditionID included) returns
-  exactly what SMO casts.
-- Command: `zig build -Dtarget=x86_64-windows-gnu -Dcpu=baseline -Doptimize=ReleaseSafe`
-  (Zig 0.16.0; SQLite statically linked from `vendor/sqlite`).
-  `tdsgate.exe` 6,456,832 bytes, md5 `e1020af12286854ec95688339f4cdb61`.
+- Built from `haimiyahya/tdsgate` master (`4322a581`, 2026-12-26),
+  cross-compiled with `zig build -Dtarget=x86_64-windows-gnu
+  -Dcpu=baseline -Doptimize=ReleaseSafe` (Zig 0.16.0; SQLite statically
+  linked from `vendor/sqlite`). Binary prints
+  `tdsgate boot: codename electric-meerkat` at startup.
+  `tdsgate.exe` 6,572,032 bytes, md5 `c35346dcf978a14f270a1d7b22736963`.
+- Fixes in this build vs the previous one (2026-12-18, `ae2cd42`):
+  - **decimal descale family**: SUM over column expressions and
+    derived-table aliases descales (settle BatchInfo amounts were x100);
+    `COALESCE(col, 0)` arithmetic operands descale through CASE/CAST
+    wrappers; `CONVERT/CAST(varchar, decimal colref)` descales in joins;
+    CAST/CONVERT decimal → int over mixed-scale CASE arms (including
+    view-baked bodies) returns the true magnitude — aggregates like
+    `MAX(Quota)` over such views no longer rescale or overflow.
+  - **pre-7.3A MDAC wire family** (SQLOLEDB era clients): u16 UserType,
+    4-byte rowcount, negotiated ack version; bare UCS-2LE batches parse
+    raw.
+  - **WHILE loops run to completion** — the silent 10000-iteration cap
+    is gone.
+  - **keyword-shaped colrefs** (`Limit`, `Using`, ...) parse bare;
+    `USING` parses as a name.
+  - **fast DDL**: CREATE TABLE ~45 ms / CREATE INDEX ~48 ms at 252
+    tables (was 0.7–1.7 s each); DROP TABLE remains a full sweep
+    (~0.8 s).
+  - smaller: table variables keep the IDENTITY property; 8-digit
+    yyyymmdd parses as a datetime; named-transaction ROLLBACK no longer
+    false-3903; ALTER PROCEDURE/FUNCTION on a missing object raises
+    15151; alias `C` after a comma join parses; CONVERT styles render
+    as varchar (120/126 verified); OBJECT_METADATA id lookups db-scope
+    to the session db; decimal division truncation law.
+- Same binary ships in the bhpcashcard-kit bundle, where it was verified
+  against the BHP production snapshot (view re-bake, 31,381-account proc
+  scan, 67,510-row full view scan) and by the tdsgate suite gate
+  (go_tests 1024/1024, dacfx 67/0, smo 69/69, engine_matrix 80/80,
+  liquibase 15/15).
