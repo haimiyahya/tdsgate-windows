@@ -106,13 +106,18 @@ It is not for production use unlicensed.
 
 ## Build provenance
 
-- Built from `haimiyahya/tdsgate` master (`4322a581`, 2026-12-26),
+- Built from `haimiyahya/tdsgate` master (`c85702c1`, 2026-12-27),
   cross-compiled with `zig build -Dtarget=x86_64-windows-gnu
   -Dcpu=baseline -Doptimize=ReleaseSafe` (Zig 0.16.0; SQLite statically
   linked from `vendor/sqlite`). Binary prints
-  `tdsgate boot: codename electric-meerkat` at startup.
-  `tdsgate.exe` 6,572,032 bytes, md5 `c35346dcf978a14f270a1d7b22736963`.
-- Fixes in this build vs the previous one (2026-12-18, `ae2cd42`):
+  `tdsgate boot: codename flying-chinchilla` followed by
+  `tdsgate boot: windows x64 winsock build 2026-12-27a` at startup.
+  `tdsgate.exe` 6,572,032 bytes, md5 `1902379ec8e7e08ea23a00f9be2c97c9`.
+- Vs the 2026-12-26 refresh (`electric-meerkat`, `4322a581`): only the
+  winsock build stamp moved — `2026-12-17c` → `2026-12-27a` (the stamp
+  string had never been bumped since 12-17, so consoles could not
+  discriminate builds by it). No code changes.
+- Fixes in this build vs 2026-12-18 (`ae2cd42`):
   - **decimal descale family**: SUM over column expressions and
     derived-table aliases descales (settle BatchInfo amounts were x100);
     `COALESCE(col, 0)` arithmetic operands descale through CASE/CAST
