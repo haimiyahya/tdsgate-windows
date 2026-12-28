@@ -106,18 +106,19 @@ It is not for production use unlicensed.
 
 ## Build provenance
 
-- Built from `haimiyahya/tdsgate` master (`2a1e2a28`, 2026-12-27),
-  cross-compiled with `zig build -Dtarget=x86_64-windows-gnu
-  -Dcpu=baseline -Doptimize=ReleaseSafe` (Zig 0.16.0; SQLite statically
+- Built from `haimiyahya/tdsgate` master (`0034bb08`, 2026-12-28),
+  cross-compiled with `zig build -Dtarget=x86_64-windows
+  -Dcpu=baseline` (Zig 0.16.0, ReleaseSafe default; SQLite statically
   linked from `vendor/sqlite`). Binary prints
-  `tdsgate boot: codename mighty-falcon` followed by
-  `tdsgate boot: windows x64 winsock build 2026-12-27a` at startup.
-  `tdsgate.exe` 6,572,544 bytes, md5 `7921af9b51c6f784f9808c88d5db67d4`.
-- Vs the 2026-12-27 refresh (`flying-chinchilla`, `c85702c1`): one code
-  change — **alias-qualified UPDATE SET targets** (`UPDATE c SET
-  c.Status = 0 FROM dbo.t1 c`) now strip in a lone flight; previously
-  that shape died with Msg 102 unless another statement (PRINT/CREATE/
-  EXEC) shared the batch.
+  `tdsgate boot: codename sneaky-meerkat` followed by
+  `tdsgate boot: windows x64 winsock build 2026-12-28a` at startup.
+  `tdsgate.exe` 6,585,856 bytes, md5 `c530a8bbb530582eecc854a85cbf474b`.
+- Vs the 2026-12-27 refresh (`mighty-falcon`, `2a1e2a28`): two commits —
+  (1) **BHP batch** — quota decimal echo-descale, month-floor bare-0,
+  alias scale chase, logical constraint echoes; (2) **catalog** —
+  `OBJECT_ID('[db].[schema].[obj]')` resolves 3-part names via the new
+  `tds_dbid_by_name` fn, and char-family columns land `COLLATE NOCASE`
+  by default (SQL Server CI law) at CREATE TABLE / ALTER TABLE ADD.
 - Fixes in this build vs 2026-12-18 (`ae2cd42`):
   - **decimal descale family**: SUM over column expressions and
     derived-table aliases descales (settle BatchInfo amounts were x100);
